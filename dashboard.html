@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>H₂ Production Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      font-weight: 300;
+    }
+
+    .header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .controls {
+      padding: 30px;
+      background: #f8f9fa;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 20px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+
+    .input-field {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .input-field label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .input-field input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e1e5e9;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    .input-field input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .check-btn, .optimize-btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      min-width: 120px;
+    }
+
+    .check-btn {
+      background: #28a745;
+      color: white;
+    }
+
+    .check-btn:hover {
+      background: #218838;
+      transform: translateY(-2px);
+    }
+
+    .optimize-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .optimize-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .optimize-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      padding: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+      border: 1px solid #e1e5e9;
+      transition: transform 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card-title {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .card-value {
+      font-size: 2.5em;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .card-unit {
+      font-size: 0.9em;
+      color: #888;
+      font-weight: 500;
+    }
+
+    .charts-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      padding: 0 30px 30px;
+    }
+
+    .chart-card {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+      border: 1px solid #e1e5e9;
+    }
+
+    .chart-title {
+      font-size: 1.1em;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .result {
+      display: none;
+      padding: 30px;
+      background: #f8f9fa;
+      border-top: 1px solid #e1e5e9;
+    }
+
+    .result h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+      font-size: 1.5em;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .result-item {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    .result-label {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .result-value {
+      font-size: 1.5em;
+      font-weight: 700;
+      color: #333;
+    }
+
+    @media (max-width: 768px) {
+      .input-group {
+        flex-direction: column;
+      }
+      
+      .dashboard-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .charts-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>H₂ Production Dashboard</h1>
+      <p>AI-Powered Hydrogen Production Optimization</p>
+    </div>
+
+    <div class="controls">
+      <div class="input-group">
+        <div class="input-field">
+          <label>Voltage (V)</label>
+          <input type="number" id="voltage" value="10.0" step="0.1" min="4" max="22">
+        </div>
+        <div class="input-field">
+          <label>Average Current (mA)</label>
+          <input type="number" id="current" value="2.0" step="0.01" min="0.3" max="10">
+        </div>
+        <button id="checkBtn" class="check-btn" onclick="checkValues()">🔍 CHECK</button>
+        <button id="optimizeBtn" class="optimize-btn" onclick="optimize()">🚀 OPTIMIZE</button>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="card">
+        <div class="card-title">Voltage</div>
+        <div class="card-value" id="card-voltage">-</div>
+        <div class="card-unit">V</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Current</div>
+        <div class="card-value" id="card-current">-</div>
+        <div class="card-unit">mA</div>
+      </div>
+      <div class="card">
+        <div class="card-title">H₂ Volume</div>
+        <div class="card-value" id="card-h2volume">-</div>
+        <div class="card-unit">cm³</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Efficiency</div>
+        <div class="card-value" id="card-efficiency">-</div>
+        <div class="card-unit">H₂</div>
+      </div>
+    </div>
+
+    <div class="charts-container">
+      <div class="chart-card">
+        <div class="chart-title">H₂ Volume vs Voltage</div>
+        <canvas id="volumeChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Efficiency vs Current</div>
+        <canvas id="efficiencyChart"></canvas>
+      </div>
+    </div>
+
+    <div id="result" class="result">
+      <h3>🎯 Optimization Results</h3>
+      <div class="result-grid">
+        <div class="result-item">
+          <div class="result-label">Best Voltage</div>
+          <div class="result-value" id="result-voltage">-</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Best Current</div>
+          <div class="result-value" id="result-current">-</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">H₂ Volume</div>
+          <div class="result-value" id="result-h2volume">-</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Efficiency</div>
+          <div class="result-value" id="result-efficiency">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let volumeChart, efficiencyChart;
+    let chartData = {
+      voltages: [],
+      volumes: [],
+      currents: [],
+      efficiencies: []
+    };
+
+    function initCharts() {
+      const volumeCtx = document.getElementById('volumeChart').getContext('2d');
+      volumeChart = new Chart(volumeCtx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'H₂ Volume (cm³)',
+            data: [],
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0,0,0,0.1)'
+              }
+            },
+            x: {
+              grid: {
+                color: 'rgba(0,0,0,0.1)'
+              }
+            }
+          }
+        }
+      });
+
+      const efficiencyCtx = document.getElementById('efficiencyChart').getContext('2d');
+      efficiencyChart = new Chart(efficiencyCtx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Efficiency (H₂)',
+            data: [],
+            borderColor: '#764ba2',
+            backgroundColor: 'rgba(118, 75, 162, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0,0,0,0.1)'
+              }
+            },
+            x: {
+              grid: {
+                color: 'rgba(0,0,0,0.1)'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateCharts(data) {
+      // Add new data point
+      chartData.voltages.push(data.voltage);
+      chartData.volumes.push(data.h2_volume);
+      chartData.currents.push(data.current);
+      chartData.efficiencies.push(data.efficiency);
+
+      // Keep only last 10 data points to avoid clutter
+      if (chartData.voltages.length > 10) {
+        chartData.voltages.shift();
+        chartData.volumes.shift();
+        chartData.currents.shift();
+        chartData.efficiencies.shift();
+      }
+
+      // Update volume chart
+      volumeChart.data.labels = chartData.voltages.map(v => v.toFixed(1));
+      volumeChart.data.datasets[0].data = chartData.volumes;
+      volumeChart.update();
+
+      // Update efficiency chart
+      efficiencyChart.data.labels = chartData.currents.map(c => c.toFixed(2));
+      efficiencyChart.data.datasets[0].data = chartData.efficiencies;
+      efficiencyChart.update();
+    }
+
+    function updateCards(data) {
+      document.getElementById('card-voltage').textContent = data.voltage !== undefined ? data.voltage.toFixed(2) : '-';
+      document.getElementById('card-current').textContent = data.current !== undefined ? data.current.toFixed(2) : '-';
+      document.getElementById('card-h2volume').textContent = data.h2_volume !== undefined ? data.h2_volume.toFixed(2) : '-';
+      document.getElementById('card-efficiency').textContent = data.efficiency !== undefined ? data.efficiency.toFixed(3) : '-';
+    }
+
+    function updateResults(data) {
+      document.getElementById('result-voltage').textContent = data.voltage !== undefined ? data.voltage.toFixed(2) + ' V' : '-';
+      document.getElementById('result-current').textContent = data.current !== undefined ? data.current.toFixed(2) + ' mA' : '-';
+      document.getElementById('result-h2volume').textContent = data.h2_volume !== undefined ? data.h2_volume.toFixed(2) + ' cm³' : '-';
+      document.getElementById('result-efficiency').textContent = data.efficiency !== undefined ? data.efficiency.toFixed(3) : '-';
+    }
+
+    async function checkValues() {
+      const voltage = parseFloat(document.getElementById('voltage').value);
+      const current = parseFloat(document.getElementById('current').value);
+      const btn = document.getElementById('checkBtn');
+
+      btn.disabled = true;
+      btn.textContent = '🔍 Checking...';
+
+      try {
+        const response = await fetch('http://127.0.0.1:8000/predict', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            voltage: voltage,
+            current: current
+          })
+        });
+
+        const data = await response.json();
+        updateCards(data);
+        updateCharts(data);
+        document.getElementById('result').style.display = 'none';
+
+      } catch (err) {
+        console.error('Error checking values:', err);
+        alert('Error checking values. Is the backend running?');
+      }
+
+      btn.disabled = false;
+      btn.textContent = '🔍 CHECK';
+    }
+
+    async function optimize() {
+      const voltage = parseFloat(document.getElementById('voltage').value);
+      const current = parseFloat(document.getElementById('current').value);
+      const btn = document.getElementById('optimizeBtn');
+
+      btn.disabled = true;
+      btn.textContent = '🔄 Optimizing...';
+      document.getElementById('result').style.display = 'none';
+
+      try {
+        const response = await fetch('http://127.0.0.1:8000/control-loop', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            start_voltage: voltage,
+            start_temperature: current, // Sending current as temperature for backend compatibility
+            iterations: 10,
+            step: 0.05
+          })
+        });
+
+        const data = await response.json();
+        const best = data.history.reduce((a, b) => a.score > b.score ? a : b);
+
+        // Update input fields with optimal values
+        document.getElementById('voltage').value = best.voltage.toFixed(2);
+        document.getElementById('current').value = best.current.toFixed(2);
+
+        updateCards(best);
+        updateCharts(best);
+        updateResults(best);
+        document.getElementById('result').style.display = 'block';
+
+      } catch (err) {
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('result').innerHTML = '<h3>❌ Error</h3><p style="color:red">Error optimizing. Is the backend running?</p>';
+      }
+
+      btn.disabled = false;
+      btn.textContent = '🚀 OPTIMIZE';
+    }
+
+    // Initialize charts when page loads
+    window.addEventListener('load', function() {
+      initCharts();
+      updateCards({ voltage: 10.0, current: 2.0 });
+    });
+  </script>
+</body>
+</html> 
